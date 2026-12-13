@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Menu, X, LogOut, FolderOpen, ExternalLink } from "lucide-react";
 import { chattyDeskURL } from "../constant";
 import { Button } from "../components/ui/button";
@@ -14,23 +14,34 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "../components/ui/avatar";
 import service from "../services/service";
 import { clearSession, getToken } from "../features/auth/lib/session";
-
-const SECTIONS = [
-  { id: "how-it-works", label: "How it works" },
-  { id: "metrics", label: "Metrics" },
-  { id: "benchmark", label: "Example" },
-];
+import { LanguageSelector, LocalizedLink, localizedPath, useI18n } from "../i18n";
 
 const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t, locale } = useI18n();
+  const sections = [
+    { id: "how-it-works", label: t("howItWorks") },
+    { id: "metrics", label: t("metrics") },
+    { id: "benchmark", label: t("example") },
+  ];
+  const path = localizedPath(location.pathname, "en");
+  const isPublicRoute =
+    path === "/" ||
+    path === "/docs" ||
+    path === "/courses" ||
+    path.startsWith("/courses/") ||
+    path === "/privacy" ||
+    path === "/terms";
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // Read once, during the first render: an effect would paint a signed-out
   // navbar first and then correct it.
   const [username, setUsername] = useState<string | null>(
-    () => localStorage.getItem("username")
+    () => typeof window === "undefined" ? null : window.localStorage.getItem("username")
   );
-  const [email] = useState<string | null>(() => localStorage.getItem("email"));
+  const [email] = useState<string | null>(
+    () => typeof window === "undefined" ? null : window.localStorage.getItem("email")
+  );
 
   const handleLogout = async () => {
     // Revoke the token on the server first (the request carries it), then
@@ -51,8 +62,8 @@ const Navbar: React.FC = () => {
 
   const scrollToSection = (sectionId: string) => {
     setIsMenuOpen(false);
-    if (location.pathname !== "/") {
-      navigate(`/#${sectionId}`);
+    if (path !== "/") {
+      navigate(`${localizedPath("/", locale)}#${sectionId}`);
       setTimeout(() => {
         document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
       }, 100);
@@ -70,22 +81,22 @@ const Navbar: React.FC = () => {
     <nav className="fixed top-0 z-50 w-full border-b border-border bg-background">
       <div className="container mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         {/* Wordmark */}
-        <Link
+        <LocalizedLink
           to="/"
           className="font-serif text-lg font-semibold tracking-tight focus:outline-none focus-visible:underline"
         >
           RAGReader
-        </Link>
+        </LocalizedLink>
 
         {/* Desktop navigation */}
         <div className="hidden items-center gap-5 text-sm lg:flex">
-          <Link to="/" className={navLink(location.pathname === "/")}>
-            Home
-          </Link>
-          <Link to="/courses" aria-current={location.pathname.startsWith("/courses") ? "page" : undefined} className={navLink(location.pathname.startsWith("/courses"))}>
-            Courses
-          </Link>
-          {SECTIONS.map((section) => (
+          <LocalizedLink to="/" className={navLink(path === "/")}>
+            {t("home")}
+          </LocalizedLink>
+          <LocalizedLink to="/courses" aria-current={path.startsWith("/courses") ? "page" : undefined} className={navLink(path.startsWith("/courses"))}>
+            {t("courses")}
+          </LocalizedLink>
+          {sections.map((section) => (
             <button
               key={section.id}
               onClick={() => scrollToSection(section.id)}
@@ -94,16 +105,16 @@ const Navbar: React.FC = () => {
               {section.label}
             </button>
           ))}
-          <Link to="/docs" className={navLink(location.pathname === "/docs")}>
-            Walkthrough
-          </Link>
+          <LocalizedLink to="/docs" className={navLink(path === "/docs")}>
+            {t("walkthrough")}
+          </LocalizedLink>
           <a
             href="https://github.com/thirza258/RagReader"
             target="_blank"
             rel="noreferrer"
             className="text-muted-foreground transition-colors hover:text-foreground"
           >
-            GitHub
+            {t("github")}
           </a>
           <a
             href={chattyDeskURL}
@@ -120,6 +131,7 @@ const Navbar: React.FC = () => {
 
         {/* Desktop account actions */}
         <div className="hidden items-center gap-2 lg:flex">
+          {isPublicRoute && <LanguageSelector />}
           {username ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -169,10 +181,10 @@ const Navbar: React.FC = () => {
                 onClick={() => navigate("/login")}
                 className="text-sm text-muted-foreground hover:text-foreground"
               >
-                Sign in
+                {t("signIn")}
               </Button>
               <Button onClick={() => navigate("/login")} className="text-sm">
-                Get started
+                {t("getStarted")}
               </Button>
             </>
           )}
@@ -192,13 +204,13 @@ const Navbar: React.FC = () => {
       {/* Mobile menu */}
       {isMenuOpen && (
         <div className="flex max-h-[calc(100dvh-4rem)] flex-col gap-4 overflow-y-auto border-t border-border bg-background px-6 py-5 text-sm lg:hidden">
-          <Link to="/" onClick={() => setIsMenuOpen(false)} className="hover:text-primary">
-            Home
-          </Link>
-          <Link to="/courses" onClick={() => setIsMenuOpen(false)} aria-current={location.pathname.startsWith("/courses") ? "page" : undefined} className={navLink(location.pathname.startsWith("/courses"))}>
-            Courses
-          </Link>
-          {SECTIONS.map((section) => (
+          <LocalizedLink to="/" onClick={() => setIsMenuOpen(false)} className="hover:text-primary">
+            {t("home")}
+          </LocalizedLink>
+          <LocalizedLink to="/courses" onClick={() => setIsMenuOpen(false)} aria-current={path.startsWith("/courses") ? "page" : undefined} className={navLink(path.startsWith("/courses"))}>
+            {t("courses")}
+          </LocalizedLink>
+          {sections.map((section) => (
             <button
               key={section.id}
               onClick={() => scrollToSection(section.id)}
@@ -207,20 +219,20 @@ const Navbar: React.FC = () => {
               {section.label}
             </button>
           ))}
-          <Link
+          <LocalizedLink
             to="/docs"
             onClick={() => setIsMenuOpen(false)}
             className="text-muted-foreground hover:text-foreground"
           >
-            Walkthrough guide
-          </Link>
+            {t("walkthrough")}
+          </LocalizedLink>
           <a
             href="https://github.com/thirza258/RagReader"
             target="_blank"
             rel="noreferrer"
             className="text-muted-foreground hover:text-foreground"
           >
-            GitHub repository
+            {t("github")}
           </a>
           <a
             href={chattyDeskURL}
@@ -236,6 +248,8 @@ const Navbar: React.FC = () => {
           </a>
 
           <div className="h-px bg-border" />
+
+          {isPublicRoute && <LanguageSelector />}
 
           {username ? (
             <div className="space-y-3">
@@ -274,7 +288,7 @@ const Navbar: React.FC = () => {
               }}
               className="w-full"
             >
-              Sign in
+              {t("signIn")}
             </Button>
           )}
         </div>

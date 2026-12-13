@@ -1,11 +1,12 @@
 import NavBar from "../components/Navbar";
-import { Outlet, useNavigate, useParams } from "react-router-dom";
+import { Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import DeepSidebar, { AnalysisRunState } from "../components/DeepSidebar";
 import { AnalysisRequest, DeepResultContextType } from "../types/types";
 
 import { useState } from "react";
 import type { AnalysisConfigOptions } from "../interface";
 import { useRequireToken } from "../features/auth/hooks/useRequireToken";
+import { localizedPath, useI18n } from "../i18n";
 
 /** Full-height app frame: the fixed navbar, then a page that scrolls inside its own panes. */
 const WorkspaceLayout = () => {
@@ -20,9 +21,17 @@ const WorkspaceLayout = () => {
 };
 
 const LandingPageLayout = () => {
+  const { locale, t } = useI18n();
+  const { pathname } = useLocation();
+  const englishContentPage = !["/privacy", "/terms"].includes(localizedPath(pathname, "en"));
   return (
     <>
       <NavBar />
+      {locale !== "en" && englishContentPage && (
+        <p role="note" className="container mx-auto mt-16 max-w-6xl px-6 py-3 text-xs text-muted-foreground">
+          {t("contentEnglishNotice")}
+        </p>
+      )}
       <Outlet />
     </>
   );

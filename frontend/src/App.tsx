@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import {
   WorkspaceLayout,
   LandingPageLayout,
@@ -15,6 +15,7 @@ import GroundTruthSelector from "./pages/GroundTruth";
 import Docs from "./pages/Docs";
 import Legal from "./pages/Legal";
 import AuthRedirectBridge from "./features/auth/components/AuthRedirectBridge";
+import { I18nProvider, isLocale, localizedPath } from "./i18n";
 
 const Courses = lazy(() => import("./pages/Courses"));
 const coursePage = (
@@ -32,11 +33,38 @@ const workspacePage = (
   </Suspense>
 );
 
+function LocaleLayout() {
+  const { locale } = useParams();
+  const location = useLocation();
+
+  if (!isLocale(locale)) return <Navigate to="/" replace />;
+  if (locale === "en") {
+    return <Navigate to={localizedPath(location.pathname, "en")} replace />;
+  }
+
+  return (
+    <I18nProvider locale={locale}>
+      <Outlet />
+    </I18nProvider>
+  );
+}
+
 function App() {
   return (
       <>
       <AuthRedirectBridge />
       <Routes>
+        <Route path="/:locale" element={<LocaleLayout />}>
+          <Route element={<LandingPageLayout />}>
+            <Route index element={<LandingPage />} />
+            <Route path="docs" element={<Docs />} />
+            <Route path="privacy" element={<Legal />} />
+            <Route path="terms" element={<Legal />} />
+            <Route path="courses/:courseId?/:lessonId?" element={coursePage} />
+            <Route path="courses/*" element={coursePage} />
+          </Route>
+        </Route>
+
         <Route element={<LandingPageLayout />}>
           <Route path="/" element={<LandingPage />} />
         </Route>

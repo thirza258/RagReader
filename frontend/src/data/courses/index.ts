@@ -5,6 +5,8 @@ import { retrievalLessons } from "./retrieval.ts";
 import { routingLessons } from "./routing.ts";
 import { evaluationLessons } from "./evaluation.ts";
 import { practiceLessons } from "./practice.ts";
+import type { Locale } from "../../i18n";
+import { getCourseMetadata } from "../courseTranslations.ts";
 
 export const courses: Course[] = [
   {
@@ -63,10 +65,13 @@ export const lessonHref = (courseId: string, lessonId: string) =>
 export const courseMinutes = (course: Course) =>
   course.lessons.reduce((total, lesson) => total + lesson.minutes, 0);
 
-export function searchLessons(query: string) {
+export function searchLessons(query: string, locale: Locale = "en") {
   const terms = query.trim().toLowerCase().replace(/_/g, " ").split(/\s+/).filter(Boolean);
   return lessonEntries.filter(({ course, lesson }) => {
-    const text = [course.title, course.category, lesson.title, lesson.summary,
+    const translation = locale === "en" ? undefined : getCourseMetadata(locale, course.id);
+    const lessonTranslation = translation?.lessons[lesson.id];
+    const text = [course.title, translation?.title, translation?.description, course.category,
+      lesson.title, lesson.summary, lessonTranslation?.title, lessonTranslation?.summary,
       lesson.moduleId?.replace(/_/g, " "), ...lesson.objectives, lesson.content].join(" ").toLowerCase();
     return terms.every((term) => text.includes(term));
   });

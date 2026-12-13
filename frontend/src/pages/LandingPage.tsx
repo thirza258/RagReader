@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Activity, Compass, ExternalLink, FlaskConical, GitBranch, Shuffle } from "lucide-react";
 import { chattyDeskURL } from "../constant";
 
@@ -16,6 +16,8 @@ import ArchitectureFlow from "../components/landing/ArchitectureFlow";
 import ComparisonMatrix from "../components/landing/ComparisonMatrix";
 import QuickStartCode from "../components/landing/QuickStartCode";
 import BackToTop from "../components/landing/BackToTop";
+import { LocalizedLink, useI18n } from "../i18n";
+import { getLandingCopy } from "../data/landingTranslations";
 
 const REPO_URL = "https://github.com/thirza258/RagReader";
 
@@ -266,6 +268,8 @@ const Note = ({ children }: { children: React.ReactNode }) => (
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate();
+  const { locale, t } = useI18n();
+  const landingCopy = getLandingCopy(locale);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   // The upload is acknowledged at once (202) and processed in the background;
@@ -292,8 +296,8 @@ const LandingPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <SEO
-        title="RAGReader — Compare Dense, Sparse & Hybrid RAG Pipelines"
-        description="Ask questions about your own PDF, URL, or pasted text, then score the answer across 9 RAG pipelines — Dense, Sparse and Hybrid retrieval x three LLMs."
+        title={t("homeTitle")}
+        description={t("homeDescription")}
         canonicalUrl="https://rag.nevatal.id/"
       />
 
@@ -301,19 +305,14 @@ const LandingPage: React.FC = () => {
         {/* --- Masthead --- */}
         <header id="top" className="pb-14">
           <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">
-            Which RAG pipeline answers your document best?
+            {t("homeHeading")}
           </h1>
           <p className="measure mt-5 font-serif text-xl leading-snug text-muted-foreground">
-            A document QA tool that reports its own retrieval and answer quality,
-            pipeline by pipeline.
+            {t("homeSubtitle")}
           </p>
 
           <p className="prose-note measure mt-8">
-            RAGReader answers your question straight away with dense retrieval.
-            Then, on one click, it re-runs the <em>same</em> question through every
-            retrieval method and model you picked — nine pipelines by default,
-            three retrieval methods across three LLMs — and reports six scores for
-            each, so the comparison rests on measurement rather than intuition.
+            {t("homeIntro")}
           </p>
 
           <dl className="mt-10 border-t border-border text-sm">
@@ -359,9 +358,9 @@ const LandingPage: React.FC = () => {
           <p className="prose-note measure mt-4">
             A PDF, Word or text file, a web page URL, or pasted text. It opens in
             your workspace while it is processed, ready to read and ask about. New here?{" "}
-            <Link to="/docs" className="link">
+            <LocalizedLink to="/docs" className="link">
               Walk through the whole flow in screenshots
-            </Link>{" "}
+            </LocalizedLink>{" "}
             first.
           </p>
 
@@ -466,26 +465,29 @@ const LandingPage: React.FC = () => {
         <Section
           id="retrieval"
           number={2}
-          title="Retrieval methods & pipelines"
-          lede="The retrieval methods disagree in interesting ways — semantics catches paraphrase, keywords catch exact names, and the reranker arbitrates. Running all three on your document is how you find out which one your content rewards."
+          title={landingCopy?.retrievalTitle ?? "Retrieval methods & pipelines"}
+          lede={landingCopy?.retrievalLead ?? "The retrieval methods disagree in interesting ways — semantics catches paraphrase, keywords catch exact names, and the reranker arbitrates. Running all three on your document is how you find out which one your content rewards."}
         >
           <dl className="border-t border-border">
-            {RETRIEVAL_METHODS.map((method) => (
+            {RETRIEVAL_METHODS.map((method, index) => {
+              const localized = landingCopy?.retrievalMethods[index];
+              return (
               <div
                 key={method.name}
                 className="grid gap-2 border-b border-border py-6 md:grid-cols-[14rem_1fr] md:gap-8"
               >
                 <dt>
                   <span className="block font-serif text-lg font-semibold">
-                    {method.name}
+                    {localized?.name ?? method.name}
                   </span>
                   <span className="mt-1 block text-sm text-muted-foreground">
-                    {method.summary}
+                    {localized?.summary ?? method.summary}
                   </span>
                 </dt>
-                <dd className="prose-note text-base">{method.detail}</dd>
+                <dd className="prose-note text-base">{localized?.detail ?? method.detail}</dd>
               </div>
-            ))}
+              );
+            })}
           </dl>
         </Section>
 
@@ -493,35 +495,35 @@ const LandingPage: React.FC = () => {
         <Section
           id="observability"
           number={3}
-          title="RAG observability & traces"
-          lede="Every question instruments a full execution trace with per-step latency and candidate provenance. See exactly how an answer was derived instead of trusting an opaque pipeline."
+          title={landingCopy?.observabilityTitle ?? "RAG observability & traces"}
+          lede={landingCopy?.observabilityLead ?? "Every question instruments a full execution trace with per-step latency and candidate provenance. See exactly how an answer was derived instead of trusting an opaque pipeline."}
         >
           <div className="grid gap-6 md:grid-cols-3">
             <Panel>
               <div className="flex items-center gap-2">
                 <Activity className="h-5 w-5 text-primary" />
-                <h3 className="font-semibold text-foreground">Latency Waterfall</h3>
+                <h3 className="font-semibold text-foreground">{landingCopy?.observabilityCards[0].title ?? "Latency Waterfall"}</h3>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                Per-span millisecond breakdown: query rewrite, vector embedding, index cache lookup, candidate search, reranking, and Time-To-First-Token (TTFT).
+                {landingCopy?.observabilityCards[0].body ?? "Per-span millisecond breakdown: query rewrite, vector embedding, index cache lookup, candidate search, reranking, and Time-To-First-Token (TTFT)."}
               </p>
             </Panel>
             <Panel>
               <div className="flex items-center gap-2">
                 <Compass className="h-5 w-5 text-primary" />
-                <h3 className="font-semibold text-foreground">Candidate Funnel</h3>
+                <h3 className="font-semibold text-foreground">{landingCopy?.observabilityCards[1].title ?? "Candidate Funnel"}</h3>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                Inspect every candidate passage considered across Dense, BM25, and fused stages. Discover exactly why specific chunks scored high or were filtered out.
+                {landingCopy?.observabilityCards[1].body ?? "Inspect every candidate passage considered across Dense, BM25, and fused stages. Discover exactly why specific chunks scored high or were filtered out."}
               </p>
             </Panel>
             <Panel>
               <div className="flex items-center gap-2">
                 <GitBranch className="h-5 w-5 text-primary" />
-                <h3 className="font-semibold text-foreground">“Why this answer?”</h3>
+                <h3 className="font-semibold text-foreground">{landingCopy?.observabilityCards[2].title ?? "“Why this answer?”"}</h3>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                One-click inspector embedded in chat turns that reveals the answering model, active pipeline version, index hash, token usage, and citation mapping.
+                {landingCopy?.observabilityCards[2].body ?? "One-click inspector embedded in chat turns that reveals the answering model, active pipeline version, index hash, token usage, and citation mapping."}
               </p>
             </Panel>
           </div>
@@ -875,15 +877,15 @@ const LandingPage: React.FC = () => {
             >
               Add a document
             </a>
-            <Link
+            <LocalizedLink
               to="/docs"
               className="border border-input px-5 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
             >
               Read the walkthrough
-            </Link>
-            <Link to="/courses" className="border border-input px-5 py-2.5 text-sm font-medium transition-colors hover:bg-accent">
+            </LocalizedLink>
+            <LocalizedLink to="/courses" className="border border-input px-5 py-2.5 text-sm font-medium transition-colors hover:bg-accent">
               Take the RAG courses
-            </Link>
+            </LocalizedLink>
           </div>
         </section>
       </main>
@@ -921,12 +923,12 @@ const LandingPage: React.FC = () => {
               </h2>
               <ul className="mt-3 space-y-1.5">
                 <li>
-                  <Link to="/docs" className="link">
+                  <LocalizedLink to="/docs" className="link">
                     Walkthrough guide
-                  </Link>
+                  </LocalizedLink>
                 </li>
                 <li>
-                  <Link to="/courses" className="link">RAG courses</Link>
+                  <LocalizedLink to="/courses" className="link">RAG courses</LocalizedLink>
                 </li>
                 <li>
                   <a href={`${REPO_URL}#readme`} className="link" target="_blank" rel="noreferrer">
@@ -986,9 +988,9 @@ const LandingPage: React.FC = () => {
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <Link to="/privacy" className="link">Privacy Policy</Link>
+              <LocalizedLink to="/privacy" className="link">Privacy Policy</LocalizedLink>
               <span>•</span>
-              <Link to="/terms" className="link">Terms of Service</Link>
+              <LocalizedLink to="/terms" className="link">Terms of Service</LocalizedLink>
             </div>
             <span className="font-mono">rag.nevatal.id</span>
           </div>

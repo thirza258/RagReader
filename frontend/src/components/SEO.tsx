@@ -1,4 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useContext, useEffect, useMemo } from "react";
+import { LOCALES, localizedPath, useI18n } from "../i18n";
+import { SEOCollectorContext, type SEOData } from "./SEOContext";
 
 interface SEOProps {
   title?: string;
@@ -38,9 +40,38 @@ export const SEO: React.FC<SEOProps> = ({
   ogImage = DEFAULT_OG_IMAGE,
   jsonLd,
 }) => {
+  const { locale } = useI18n();
+  const collectSEO = useContext(SEOCollectorContext);
+  const canonicalPath = new URL(canonicalUrl, DEFAULT_CANONICAL).pathname;
+  const localizedCanonicalUrl = new URL(
+    localizedPath(canonicalPath, locale),
+    new URL(canonicalUrl, DEFAULT_CANONICAL).origin,
+  ).toString();
+  const alternates = useMemo(
+    () => {
+      const canonical = new URL(canonicalUrl, DEFAULT_CANONICAL);
+      return LOCALES.map((language) => ({
+        language,
+        href: new URL(localizedPath(canonical.pathname, language), canonical.origin).toString(),
+      }));
+    },
+    [canonicalUrl],
+  );
+  const seoData: SEOData = {
+    title,
+    description,
+    keywords,
+    canonicalUrl: localizedCanonicalUrl,
+    ogType,
+    ogImage,
+    jsonLd,
+  };
+  collectSEO?.(seoData);
+
   useEffect(() => {
     // 1. Update Title
     document.title = title;
+    document.documentElement.lang = locale;
 
     // Helper function to update or create meta tags
     const updateMetaTag = (selector: string, attribute: string, value: string) => {
@@ -72,12 +103,25 @@ export const SEO: React.FC<SEOProps> = ({
     updateMetaTag('meta[name="keywords"]', "content", keywords.join(", "));
 
     // 3. Update Canonical URL
-    updateLinkTag("canonical", canonicalUrl);
+    updateLinkTag("canonical", localizedCanonicalUrl);
+    document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => link.remove());
+    for (const alternate of alternates) {
+      const link = document.createElement("link");
+      link.rel = "alternate";
+      link.hreflang = alternate.language;
+      link.href = alternate.href;
+      document.head.appendChild(link);
+    }
+    const defaultAlternate = document.createElement("link");
+    defaultAlternate.rel = "alternate";
+    defaultAlternate.hreflang = "x-default";
+    defaultAlternate.href = alternates[0].href;
+    document.head.appendChild(defaultAlternate);
 
     // 4. Update Open Graph Tags
     updateMetaTag('meta[property="og:title"]', "content", title);
     updateMetaTag('meta[property="og:description"]', "content", description);
-    updateMetaTag('meta[property="og:url"]', "content", canonicalUrl);
+    updateMetaTag('meta[property="og:url"]', "content", localizedCanonicalUrl);
     updateMetaTag('meta[property="og:type"]', "content", ogType);
     updateMetaTag('meta[property="og:image"]', "content", ogImage);
 
@@ -101,7 +145,7 @@ export const SEO: React.FC<SEOProps> = ({
     } else if (scriptTag) {
       scriptTag.remove();
     }
-  }, [title, description, keywords, canonicalUrl, ogType, ogImage, jsonLd]);
+  }, [title, description, keywords, localizedCanonicalUrl, alternates, ogType, ogImage, jsonLd, locale]);
 
   return null;
 };

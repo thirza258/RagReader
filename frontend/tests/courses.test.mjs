@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { courses, lessonEntries, lessonHref, searchLessons } from "../src/data/courses/index.ts";
+import { getCourseMetadata } from "../src/data/courseTranslations.ts";
 import { parseCourseProgress, setLessonComplete, nextIncompleteLesson } from "../src/lib/courseProgress.ts";
 
 const ids = lessonEntries.map(({ lesson }) => lesson.id);
@@ -86,6 +87,22 @@ test("search handles module identifiers, mixed case, multiple words, and empty r
   assert.ok(searchLessons("  HyDE  ").some(({ lesson }) => lesson.moduleId === "hyde"));
   assert.ok(searchLessons("rewrite_retrieve_read").some(({ lesson }) => lesson.moduleId === "rewrite_retrieve_read"));
   assert.ok(searchLessons("cosine similarity").some(({ lesson }) => lesson.id === "embeddings-and-dense-search"));
+  assert.ok(searchLessons("qué es RAG y cuándo usarlo", "es").some(({ lesson }) => lesson.id === "what-is-rag"));
+  assert.ok(searchLessons("RAG क्या है", "hi").some(({ lesson }) => lesson.id === "what-is-rag"));
   assert.equal(searchLessons(" ").length, lessonEntries.length);
   assert.deepEqual(searchLessons("zz-no-such-course-zz"), []);
+});
+
+test("every supported locale has SEO titles and summaries for every course lesson", () => {
+  for (const locale of ["id", "zh-CN", "es", "ja", "hi"]) {
+    for (const course of courses) {
+      const translated = getCourseMetadata(locale, course.id);
+      assert.ok(translated, `${locale} is missing course ${course.id}`);
+      assert.ok(translated.title && translated.description);
+      for (const lesson of course.lessons) {
+        const metadata = translated.lessons[lesson.id];
+        assert.ok(metadata?.title && metadata?.summary, `${locale} is missing ${lesson.id}`);
+      }
+    }
+  }
 });

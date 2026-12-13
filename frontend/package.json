@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/prerender.mjs",
     "lint": "eslint .",
     "test:modules": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:courses": "node --experimental-strip-types --test tests/courses.test.mjs",
+    "test:seo": "node --test tests/seo-prerender.seo.mjs",
     "preview": "vite preview",
     "icons:pwa": "node scripts/generate-pwa-icons.mjs"
   },
