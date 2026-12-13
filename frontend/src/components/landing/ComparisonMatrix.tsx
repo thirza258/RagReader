@@ -1,4 +1,5 @@
 import React from "react";
+import type { LandingPageCopy } from "../../data/landingPageTranslations";
 
 type Support = true | false | "partial";
 
@@ -101,59 +102,62 @@ const MARK: Record<string, string> = {
   partial: "○",
 };
 
-const Mark: React.FC<{ value: Support }> = ({ value }) => (
-  <span
-    className={value === true ? "text-foreground" : "text-muted-foreground"}
-    title={value === true ? "Yes" : value === "partial" ? "Partial" : "No"}
-  >
-    {MARK[String(value)]}
-    <span className="sr-only">
-      {value === true ? "Yes" : value === "partial" ? "Partial" : "No"}
+const Mark: React.FC<{ value: Support; labels?: string[] }> = ({ value, labels }) => {
+  const label = value === true ? labels?.[0] ?? "Yes" : value === "partial" ? labels?.[1] ?? "Partial" : labels?.[2] ?? "No";
+  return (
+    <span
+      className={value === true ? "text-foreground" : "text-muted-foreground"}
+      title={label}
+    >
+      {MARK[String(value)]}
+      <span className="sr-only">{label}</span>
     </span>
-  </span>
-);
+  );
+};
 
-export const ComparisonMatrix: React.FC = () => (
+export const ComparisonMatrix: React.FC<{ copy?: LandingPageCopy["comparison"] }> = ({ copy }) => (
   <div className="overflow-x-auto">
     <table className="w-full min-w-[36rem] border-t border-border text-sm">
       <caption className="caption-bottom pt-3 text-left text-sm text-muted-foreground">
-        Table 1. {MARK.true} supported · {MARK.partial} partial · {MARK.false} not
-        supported.
+        {copy?.caption ?? `Table 1. ${MARK.true} supported · ${MARK.partial} partial · ${MARK.false} not supported.`}
       </caption>
       <thead>
         <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
           <th scope="col" className="py-3 pr-6 font-medium">
-            Capability
+            {copy?.headers[0] ?? "Capability"}
           </th>
           <th scope="col" className="w-28 py-3 text-center font-medium">
-            RAGReader
+            {copy?.headers[1] ?? "RAGReader"}
           </th>
           <th scope="col" className="w-28 py-3 text-center font-medium">
-            Vector RAG
+            {copy?.headers[2] ?? "Vector RAG"}
           </th>
           <th scope="col" className="w-28 py-3 text-center font-medium">
-            Document chat
+            {copy?.headers[3] ?? "Document chat"}
           </th>
         </tr>
       </thead>
       <tbody>
-        {FEATURES.map((item) => (
+        {FEATURES.map((item, index) => {
+          const localized = copy?.features[index];
+          return (
           <tr key={item.name} className="border-b border-border align-top">
             <th scope="row" className="py-3 pr-6 text-left font-normal">
-              <span className="block font-medium">{item.name}</span>
-              <span className="block text-xs text-muted-foreground">{item.desc}</span>
+              <span className="block font-medium">{localized?.title ?? item.name}</span>
+              <span className="block text-xs text-muted-foreground">{localized?.body ?? item.desc}</span>
             </th>
             <td className="py-3 text-center">
-              <Mark value={item.ragReader} />
+              <Mark value={item.ragReader} labels={copy?.markLabels} />
             </td>
             <td className="py-3 text-center">
-              <Mark value={item.standardVector} />
+              <Mark value={item.standardVector} labels={copy?.markLabels} />
             </td>
             <td className="py-3 text-center">
-              <Mark value={item.basicChatbot} />
+              <Mark value={item.basicChatbot} labels={copy?.markLabels} />
             </td>
           </tr>
-        ))}
+          );
+        })}
       </tbody>
     </table>
   </div>

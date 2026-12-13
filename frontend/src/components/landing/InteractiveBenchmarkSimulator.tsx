@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { formatMetricValue, metricLabel, RAGAS_ANSWER_METRICS } from "../../lib/evaluation";
+import type { LandingPageCopy } from "../../data/landingPageTranslations";
 
 const SAMPLE_DOCS = [
   {
@@ -239,7 +240,11 @@ const Bar: React.FC<{ value: number }> = ({ value }) => (
   </span>
 );
 
-export const InteractiveBenchmarkSimulator: React.FC = () => {
+export const InteractiveBenchmarkSimulator: React.FC<{
+  copy?: LandingPageCopy["benchmark"];
+  answerMetricNames?: string[];
+  unavailable?: string;
+}> = ({ copy, answerMetricNames, unavailable }) => {
   const [method, setMethod] = useState<"dense" | "sparse" | "hybrid">("hybrid");
   const [model, setModel] = useState<string>("Claude Haiku 4.5");
 
@@ -252,7 +257,12 @@ export const InteractiveBenchmarkSimulator: React.FC = () => {
     { label: "F1@K", value: result.f1 },
   ];
 
-  const answerMetrics = RAGAS_ANSWER_METRICS.map((name) => ({ label: metricLabel(name), value: null }));
+  const answerMetrics = RAGAS_ANSWER_METRICS.map((name, index) => ({
+    label: answerMetricNames?.[index] ?? metricLabel(name),
+    value: null,
+  }));
+  const methodIndex = METHODS.findIndex((item) => item.id === method);
+  const modelIndex = MODEL_NAMES.indexOf(model);
 
   const choice = (active: boolean) =>
     `border px-3 py-2 text-left text-sm transition-colors ${
@@ -267,15 +277,15 @@ export const InteractiveBenchmarkSimulator: React.FC = () => {
       <div className="grid gap-8 sm:grid-cols-2">
         <fieldset>
           <legend className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Retrieval method
+            {copy?.methodLabel ?? "Retrieval method"}
           </legend>
           <div className="mt-3 grid grid-cols-3 gap-2">
-            {METHODS.map((item) => (
+            {METHODS.map((item, index) => (
               <button
                 key={item.id}
                 onClick={() => setMethod(item.id)}
                 aria-pressed={method === item.id}
-                title={item.note}
+                title={copy?.methodNotes[index] ?? item.note}
                 className={choice(method === item.id)}
               >
                 {item.label}
@@ -286,7 +296,7 @@ export const InteractiveBenchmarkSimulator: React.FC = () => {
 
         <fieldset>
           <legend className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Generation model
+            {copy?.modelLabel ?? "Generation model"}
           </legend>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {MODEL_NAMES.map((name) => (
@@ -309,29 +319,29 @@ export const InteractiveBenchmarkSimulator: React.FC = () => {
           <dl className="border-t border-border text-sm">
             <div className="border-b border-border py-4">
               <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Document
+                {copy?.documentLabel ?? "Document"}
               </dt>
               <dd className="mt-1">
-                {doc.title}{" "}
-                <span className="text-muted-foreground">— {doc.category}</span>
+                {copy?.documentTitle ?? doc.title}{" "}
+                <span className="text-muted-foreground">— {copy?.documentCategory ?? doc.category}</span>
               </dd>
             </div>
             <div className="border-b border-border py-4">
               <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Query
+                {copy?.queryLabel ?? "Query"}
               </dt>
-              <dd className="mt-1">{doc.defaultQuery}</dd>
+              <dd className="mt-1">{copy?.query ?? doc.defaultQuery}</dd>
             </div>
             <div className="border-b border-border py-4">
               <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Generated answer
+                {copy?.answerLabel ?? "Generated answer"}
               </dt>
-              <dd className="prose-note mt-1 text-base">{result.answer}</dd>
+              <dd className="prose-note mt-1 text-base">{copy?.sampleAnswers[methodIndex * MODEL_NAMES.length + modelIndex] ?? result.answer}</dd>
             </div>
           </dl>
 
           <h4 className="mt-8 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Retrieved chunks ({result.chunks.length})
+            {copy?.chunksLabel ?? "Retrieved chunks"} ({result.chunks.length})
           </h4>
           <ul className="mt-3 border-t border-border text-sm">
             {result.chunks.map((chunk) => (
@@ -339,7 +349,7 @@ export const InteractiveBenchmarkSimulator: React.FC = () => {
                 <span className="w-8 shrink-0 font-mono text-xs text-muted-foreground tabular">
                   #{chunk.id}
                 </span>
-                <p className="flex-1 text-muted-foreground">{chunk.text}</p>
+                <p className="flex-1 text-muted-foreground">{copy?.chunkTexts[String(chunk.id)] ?? chunk.text}</p>
                 <span className="w-28 shrink-0 text-right font-mono text-xs tabular">
                   {chunk.score}
                 </span>
@@ -351,10 +361,10 @@ export const InteractiveBenchmarkSimulator: React.FC = () => {
         {/* Scores */}
         <div>
           <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Scores
+            {copy?.scoresLabel ?? "Scores"}
           </h4>
 
-          <p className="mt-3 text-xs text-muted-foreground">Retrieval</p>
+          <p className="mt-3 text-xs text-muted-foreground">{copy?.retrievalLabel ?? "Retrieval"}</p>
           <dl className="mt-1 border-t border-border">
             {retrievalMetrics.map((metric) => (
               <div key={metric.label} className="border-b border-border py-2.5">
@@ -369,14 +379,14 @@ export const InteractiveBenchmarkSimulator: React.FC = () => {
             ))}
           </dl>
 
-          <p className="mt-6 text-xs text-muted-foreground">Answer · Ragas</p>
+          <p className="mt-6 text-xs text-muted-foreground">{copy?.answerRagasLabel ?? "Answer · Ragas"}</p>
           <dl className="mt-1 border-t border-border">
             {answerMetrics.map((metric) => (
               <div key={metric.label} className="border-b border-border py-2.5">
                 <div className="flex items-baseline justify-between text-sm">
                   <dt className="text-muted-foreground">{metric.label}</dt>
                   <dd className="font-mono tabular">
-                    {formatMetricValue(metric.value)}
+                    {metric.value === null ? unavailable ?? formatMetricValue(metric.value) : formatMetricValue(metric.value)}
                   </dd>
                 </div>
               </div>
@@ -384,8 +394,7 @@ export const InteractiveBenchmarkSimulator: React.FC = () => {
           </dl>
 
           <p className="mt-4 text-xs text-muted-foreground">
-            Ragas answer scores were not recorded for this sample. Run deep
-            analysis on your own document to calculate them.
+            {copy?.answerNote ?? "Ragas answer scores were not recorded for this sample. Run deep analysis on your own document to calculate them."}
           </p>
         </div>
       </div>

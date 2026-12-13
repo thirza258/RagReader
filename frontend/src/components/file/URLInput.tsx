@@ -4,16 +4,18 @@ interface UrlInputProps {
   value: string;
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
   disabled: boolean;
+  label?: string;
 }
 
 export const UrlInputSection: React.FC<UrlInputProps> = ({
   value,
   onChange,
   disabled,
+  label,
 }) => (
   <div>
     <label htmlFor="url-input" className="mb-1.5 block text-sm font-medium">
-      Or a web page URL
+      {label ?? "Or a web page URL"}
     </label>
     <input
       id="url-input"

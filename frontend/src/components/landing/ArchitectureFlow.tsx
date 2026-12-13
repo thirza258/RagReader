@@ -1,4 +1,5 @@
 import React from "react";
+import type { LandingPageCopy } from "../../data/landingPageTranslations";
 
 const STEPS = [
   {
@@ -27,9 +28,11 @@ const STEPS = [
   },
 ];
 
-export const ArchitectureFlow: React.FC = () => (
+export const ArchitectureFlow: React.FC<{ copy?: LandingPageCopy["howItWorks"] }> = ({ copy }) => (
   <ol className="border-t border-border">
-    {STEPS.map((step, index) => (
+    {STEPS.map((step, index) => {
+      const localized = copy?.steps[index];
+      return (
       <li
         key={step.title}
         className="grid gap-1 border-b border-border py-4 sm:grid-cols-[3rem_13rem_1fr] sm:gap-4"
@@ -37,10 +40,11 @@ export const ArchitectureFlow: React.FC = () => (
         <span className="font-mono text-sm text-muted-foreground tabular">
           {String(index + 1).padStart(2, "0")}
         </span>
-        <span className="font-medium">{step.title}</span>
-        <span className="text-sm text-muted-foreground">{step.desc}</span>
+        <span className="font-medium">{localized?.title ?? step.title}</span>
+        <span className="text-sm text-muted-foreground">{localized?.body ?? step.desc}</span>
       </li>
-    ))}
+      );
+    })}
   </ol>
 );
 

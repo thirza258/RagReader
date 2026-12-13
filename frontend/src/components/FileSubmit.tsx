@@ -5,15 +5,18 @@ import TextUploadSection from "./file/TextInput";
 import { SubmitPayload } from "../types/types";
 import { toApiError } from "../services/api/errors";
 import { validatePastedText, validateSourceUrl, validateUploadFile } from "../features/documents/lib/uploadValidation";
+import type { LandingPageCopy } from "../data/landingPageTranslations";
 
 
 interface FileSubmitProps {
   /** Uploads the source and moves on (to the workspace); rejects on failure. */
   onSubmit: (payload: SubmitPayload) => Promise<void>;
+  copy?: LandingPageCopy["upload"]["form"];
 }
 
 const FileSubmit: React.FC<FileSubmitProps> = ({
   onSubmit,
+  copy,
 }) => {
   const [fileLocal, setFileLocal] = useState<File | null>(null);
   const [url, setLocalUrl] = useState<string>("");
@@ -59,7 +62,7 @@ const FileSubmit: React.FC<FileSubmitProps> = ({
 
   const handleSubmit = async () => {
     if (!fileLocal && !url && !textInput) {
-      setError({ code: "invalid_request", message: "Upload a file, enter a URL, or paste text." });
+      setError({ code: "invalid_request", message: copy?.emptyError ?? "Upload a file, enter a URL, or paste text." });
       return;
     }
     // The same checks the backend makes, so a doomed upload is never sent.
@@ -92,7 +95,7 @@ const FileSubmit: React.FC<FileSubmitProps> = ({
     try {
       await onSubmit(payload);
     } catch (caught) {
-      const apiError = toApiError(caught, "Failed to submit.");
+      const apiError = toApiError(caught, copy?.failure ?? "Failed to submit.");
       setError({ code: apiError.code, message: apiError.message });
     } finally {
       setIsLoading(false);
@@ -118,23 +121,27 @@ const FileSubmit: React.FC<FileSubmitProps> = ({
               fileInputRef.current.value = "";
             }
           }}
+          copy={copy}
         />
         <UrlUploadSection
           value={url}
           onChange={handleUrlChange}
           disabled={isFileFilled || isTextFilled}
+          label={copy?.urlLabel}
         />
         <TextUploadSection
           value={textInput}
           onChange={handleTextChange}
           disabled={isFileFilled || isUrlFilled}
+          label={copy?.textLabel}
+          placeholder={copy?.textPlaceholder}
         />
       </div>
 
       {error && (
         <div role="alert" className="mt-6 border border-destructive/30 bg-destructive/5 p-3 text-sm">
           <p className="text-destructive">{error.message}</p>
-          <p className="mt-1 break-all font-mono text-xs text-muted-foreground">Error code: {error.code}</p>
+          <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{copy?.errorCode ?? "Error code:"} {error.code}</p>
         </div>
       )}
 
@@ -143,7 +150,7 @@ const FileSubmit: React.FC<FileSubmitProps> = ({
         disabled={isLoading}
         className="mt-6 w-full border border-primary bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isLoading ? "Submitting…" : "Submit"}
+        {isLoading ? copy?.submitting ?? "Submitting…" : copy?.submit ?? "Submit"}
       </button>
     </div>
   );

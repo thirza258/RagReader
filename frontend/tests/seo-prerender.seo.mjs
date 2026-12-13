@@ -249,6 +249,20 @@ test("localized docs use built assets and localized course URLs are in the sitem
     assert.ok(home.includes(opening));
   }
 
+  const localizedLandingSections = {
+    id: ["Tambahkan dokumen", "Dataset referensi acuan", "Verifikasi klaim", "Kualitas retrieval"],
+    "zh-CN": ["添加文档", "黄金参考数据集", "主张核验", "检索质量"],
+    es: ["Añadir un documento", "Conjuntos de referencia de oro", "Verificación de afirmaciones", "Calidad de recuperación"],
+    ja: ["文書を追加", "ゴールデン参照データセット", "主張の検証", "検索品質"],
+    hi: ["Document जोड़ें", "Golden reference datasets", "Claim verification", "दस्तावेज़ खोज की गुणवत्ता"],
+  };
+  for (const [locale, phrases] of Object.entries(localizedLandingSections)) {
+    const home = readFileSync(new URL(`../dist/${locale}/index.html`, import.meta.url), "utf8");
+    for (const phrase of phrases) assert.ok(home.includes(phrase), `${locale} landing page is missing "${phrase}"`);
+    assert.doesNotMatch(home, />Golden Reference Datasets</);
+    assert.doesNotMatch(home, />Claim Verification</);
+  }
+
   const localizedRetrievalTitles = {
     id: "Metode dan pipeline retrieval",
     "zh-CN": "检索方法与流程",

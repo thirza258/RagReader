@@ -1,4 +1,5 @@
 import type { Locale } from "../i18n";
+import { getLandingPageCopy, type LandingPageCopy } from "./landingPageTranslations.ts";
 
 interface RetrievalMethodCopy {
   name: string;
@@ -13,6 +14,7 @@ interface LandingCopy {
   observabilityTitle: string;
   observabilityLead: string;
   observabilityCards: { title: string; body: string }[];
+  page?: LandingPageCopy;
 }
 
 const translations: Partial<Record<Locale, LandingCopy>> = {
@@ -244,5 +246,7 @@ const translations: Partial<Record<Locale, LandingCopy>> = {
 };
 
 export function getLandingCopy(locale: Locale) {
-  return translations[locale];
+  const copy = translations[locale];
+  const page = getLandingPageCopy(locale);
+  return copy && page ? { ...copy, page } : undefined;
 }

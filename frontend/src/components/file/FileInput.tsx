@@ -8,6 +8,7 @@ interface FileUploadProps {
   disabled: boolean;
   fileName?: string;
   onClear?: () => void;
+  copy?: { fileLabel: string; fileTypes: string; remove: string; selected: string };
 }
 
 // Kept in step with what the backend's upload validation accepts, so the
@@ -20,12 +21,13 @@ export const FileUploadSection: React.FC<FileUploadProps> = ({
   disabled,
   fileName,
   onClear,
+  copy,
 }) => (
   <div>
     <div className="mb-1.5 flex items-baseline justify-between">
       <label htmlFor="file-upload" className="text-sm font-medium">
-        Upload a file{" "}
-        <span className="font-normal text-muted-foreground">(PDF, DOCX, TXT, MD · up to 25 MB)</span>
+        {copy?.fileLabel ?? "Upload a file"}{" "}
+        <span className="font-normal text-muted-foreground">{copy?.fileTypes ?? "(PDF, DOCX, TXT, MD · up to 25 MB)"}</span>
       </label>
       {fileName && !disabled && (
         <button
@@ -33,7 +35,7 @@ export const FileUploadSection: React.FC<FileUploadProps> = ({
           onClick={onClear}
           className="text-xs text-muted-foreground underline underline-offset-2 hover:text-destructive"
         >
-          Remove
+          {copy?.remove ?? "Remove"}
         </button>
       )}
     </div>
@@ -52,7 +54,7 @@ export const FileUploadSection: React.FC<FileUploadProps> = ({
 
     {fileName && (
       <p className="mt-1.5 truncate text-xs text-muted-foreground">
-        Selected: {fileName}
+        {copy?.selected ?? "Selected:"} {fileName}
       </p>
     )}
   </div>

@@ -70,3 +70,36 @@ test("the landing page retrieval section is translated for every supported local
     for (const card of copy.observabilityCards) assert.ok(card.title && card.body);
   }
 });
+
+test("the full landing page copy is complete for every supported locale", () => {
+  for (const locale of locales) {
+    const copy = getLandingCopy(locale)?.page;
+    assert.ok(copy, `${locale} landing-page copy is missing`);
+    const assertText = (value, path = locale) => {
+      if (typeof value === "string") {
+        assert.ok(value.trim(), `${path} is empty`);
+      } else if (Array.isArray(value)) {
+        assert.ok(value.length > 0, `${path} is empty`);
+        value.forEach((item, index) => assertText(item, `${path}[${index}]`));
+      } else {
+        for (const [key, item] of Object.entries(value)) {
+          assertText(item, `${path}.${key}`);
+        }
+      }
+    };
+    assertText(copy);
+    assert.equal(copy.summary.length, 7);
+    assert.equal(copy.contents.length, 14);
+    assert.equal(copy.howItWorks.steps.length, 6);
+    assert.equal(copy.models.supporting.length, 4);
+    assert.equal(copy.metrics.answerMetricNames.length, 3);
+    assert.equal(copy.groundTruth.chunkStatuses.length, 4);
+    assert.equal(Object.keys(copy.groundTruth.chunkTexts).length, 4);
+    assert.equal(copy.configure.rows.length, 5);
+    assert.equal(copy.benchmark.sampleAnswers.length, 9);
+    assert.equal(Object.keys(copy.benchmark.chunkTexts).length, 4);
+    assert.equal(copy.comparison.features.length, 12);
+    assert.equal(copy.stack.rows.length, 11);
+    assert.equal(copy.faq.items.length, 8);
+  }
+});

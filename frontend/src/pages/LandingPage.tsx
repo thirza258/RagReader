@@ -257,10 +257,16 @@ const Panel = ({
 );
 
 /** A run-in note, set off by a rule rather than a coloured box. */
-const Note = ({ children }: { children: React.ReactNode }) => (
+const Note = ({
+  children,
+  label = "Note.",
+}: {
+  children: React.ReactNode;
+  label?: string;
+}) => (
   <aside className="measure border-l-2 border-primary/50 py-1 pl-5">
     <p className="prose-note text-base">
-      <span className="font-semibold text-foreground">Note. </span>
+      <span className="font-semibold text-foreground">{label} </span>
       {children}
     </p>
   </aside>
@@ -270,6 +276,7 @@ const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const { locale, t } = useI18n();
   const landingCopy = getLandingCopy(locale);
+  const pageCopy = landingCopy?.page;
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   // The upload is acknowledged at once (202) and processed in the background;
@@ -316,20 +323,23 @@ const LandingPage: React.FC = () => {
           </p>
 
           <dl className="mt-10 border-t border-border text-sm">
-            {SUMMARY.map((row) => (
+            {SUMMARY.map((row, index) => {
+              const localized = pageCopy?.summary[index];
+              return (
               <div
                 key={row.term}
                 className="grid gap-1 border-b border-border py-3 sm:grid-cols-[13rem_1fr] sm:gap-6"
               >
-                <dt className="font-medium text-foreground">{row.term}</dt>
-                <dd className="text-muted-foreground">{row.def}</dd>
+                <dt className="font-medium text-foreground">{localized?.title ?? row.term}</dt>
+                <dd className="text-muted-foreground">{localized?.body ?? row.def}</dd>
               </div>
-            ))}
+              );
+            })}
           </dl>
 
-          <nav aria-label="Contents" className="mt-10">
+          <nav aria-label={pageCopy?.footer.onPage ?? "Contents"} className="mt-10">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Contents
+              {pageCopy?.footer.onPage ?? "Contents"}
             </h2>
             <ol className="mt-3 grid gap-x-8 gap-y-1.5 text-sm sm:grid-cols-2">
               {CONTENTS.map((item, idx) => (
@@ -338,7 +348,7 @@ const LandingPage: React.FC = () => {
                     {String(idx + 1).padStart(2, "0")}
                   </span>
                   <a href={`#${item.id}`} className="link">
-                    {item.label}
+                    {pageCopy?.contents[idx] ?? item.label}
                   </a>
                 </li>
               ))}
@@ -353,19 +363,18 @@ const LandingPage: React.FC = () => {
           className="border-t border-border py-14"
         >
           <h2 id="start-title" className="text-2xl font-semibold">
-            Add a document
+            {pageCopy?.upload.title ?? "Add a document"}
           </h2>
           <p className="prose-note measure mt-4">
-            A PDF, Word or text file, a web page URL, or pasted text. It opens in
-            your workspace while it is processed, ready to read and ask about. New here?{" "}
+            {pageCopy?.upload.intro ?? "A PDF, Word or text file, a web page URL, or pasted text. It opens in your workspace while it is processed, ready to read and ask about. New here?"}{" "}
             <LocalizedLink to="/docs" className="link">
-              Walk through the whole flow in screenshots
+              {pageCopy?.upload.docsLink ?? "Walk through the whole flow in screenshots"}
             </LocalizedLink>{" "}
-            first.
+            {pageCopy?.upload.introEnd ?? "first."}
           </p>
 
           <div className="mt-8 border border-border">
-            <FileSubmit onSubmit={handleSubmit} />
+            <FileSubmit onSubmit={handleSubmit} copy={pageCopy?.upload.form} />
           </div>
 
           {/* Figure 1 — an illustrative result, set as a plain figure. */}
@@ -373,33 +382,31 @@ const LandingPage: React.FC = () => {
             <div className="border border-border">
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-5 py-3">
                 <span className="text-sm font-medium">
-                  Hybrid retrieval · Claude Haiku 4.5
+                  {landingCopy?.retrievalMethods[2].name ?? "Hybrid retrieval"} · Claude Haiku 4.5
                 </span>
                 <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
-                  Illustrative
+                  {pageCopy?.upload.illustrative ?? "Illustrative"}
                 </span>
               </div>
 
               <dl className="divide-y divide-border text-sm">
                 <div className="px-5 py-4">
                   <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Query
+                    {pageCopy?.upload.query ?? "Query"}
                   </dt>
-                  <dd className="mt-1">What happened in the Battle of Surabaya?</dd>
+                  <dd className="mt-1">{pageCopy?.upload.exampleQuestion ?? "What happened in the Battle of Surabaya?"}</dd>
                 </div>
                 <div className="px-5 py-4">
                   <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Generated answer
+                    {pageCopy?.upload.generatedAnswer ?? "Generated answer"}
                   </dt>
                   <dd className="prose-note mt-1 text-base">
-                    In November 1945 Indonesian militias in Surabaya fought
-                    British-led Allied troops. The battle caused heavy casualties and
-                    is commemorated annually as Heroes' Day.
+                    {pageCopy?.upload.exampleAnswer ?? "In November 1945 Indonesian militias in Surabaya fought British-led Allied troops. The battle caused heavy casualties and is commemorated annually as Heroes' Day."}
                   </dd>
                 </div>
                 <div className="px-5 py-4">
                   <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Retrieved context
+                    {pageCopy?.upload.retrievedContext ?? "Retrieved context"}
                   </dt>
                   <dd className="mt-2 space-y-2">
                     {SAMPLE_CHUNKS.map((chunk) => (
@@ -407,7 +414,7 @@ const LandingPage: React.FC = () => {
                         <span className="w-24 shrink-0 font-mono text-xs text-muted-foreground tabular">
                           #{chunk.n} · {chunk.score}
                         </span>
-                        <span className="text-muted-foreground">{chunk.text}</span>
+                        <span className="text-muted-foreground">{pageCopy?.upload.contextChunks[chunk.n - 1] ?? chunk.text}</span>
                       </div>
                     ))}
                   </dd>
@@ -416,10 +423,23 @@ const LandingPage: React.FC = () => {
 
               <table className="w-full border-t border-border text-sm">
                 <caption className="sr-only">
-                  Metrics reported for this pipeline
+                  {pageCopy?.upload.metricsCaption ?? "Metrics reported for this pipeline"}
                 </caption>
                 <tbody>
-                  {SAMPLE_METRICS.map(({ group, rows }) => (
+                  {(pageCopy ? [
+                    {
+                      group: pageCopy.upload.retrieval,
+                      rows: [["Precision@K", "60.0%"], ["Recall@K", "75.0%"], ["F1@K", "66.7%"]] as [string, string][],
+                    },
+                    {
+                      group: pageCopy.upload.answer,
+                      rows: [
+                        [pageCopy.upload.faithfulness, pageCopy.upload.unavailable],
+                        [pageCopy.upload.responseRelevance, pageCopy.upload.unavailable],
+                        [pageCopy.upload.factualCorrectness, pageCopy.upload.unavailable],
+                      ] as [string, string][],
+                    },
+                  ] : SAMPLE_METRICS).map(({ group, rows }) => (
                     <tr key={group} className="border-b border-border last:border-b-0">
                       <th
                         scope="row"
@@ -445,8 +465,7 @@ const LandingPage: React.FC = () => {
               </table>
             </div>
             <figcaption className="mt-3 text-sm text-muted-foreground">
-              Figure 1. Sample retrieval output. Ragas answer scores have not been
-              recorded for this example; run deep analysis to calculate them.
+              {pageCopy?.upload.figureCaption ?? "Figure 1. Sample retrieval output. Ragas answer scores have not been recorded for this example; run deep analysis to calculate them."}
             </figcaption>
           </figure>
         </section>
@@ -455,10 +474,10 @@ const LandingPage: React.FC = () => {
         <Section
           id="how-it-works"
           number={1}
-          title="How it works"
-          lede="Six phases from raw document to nine scored pipelines. Nothing happens in an uninspectable black box."
+          title={pageCopy?.contents[0] ?? "How it works"}
+          lede={pageCopy?.howItWorks.lede ?? "Six phases from raw document to nine scored pipelines. Nothing happens in an uninspectable black box."}
         >
-          <ArchitectureFlow />
+          <ArchitectureFlow copy={pageCopy?.howItWorks} />
         </Section>
 
         {/* --- 2. Retrieval methods --- */}
@@ -533,20 +552,20 @@ const LandingPage: React.FC = () => {
         <Section
           id="evaluation-lab"
           number={4}
-          title="Evaluation lab & datasets"
-          lede="Move beyond single-query tests: maintain version-controlled test datasets, launch batch matrix experiments in Celery, and compare pipelines side-by-side with statistical rigor."
+          title={pageCopy?.evaluation.title ?? "Evaluation lab & datasets"}
+          lede={pageCopy?.evaluation.lede ?? "Move beyond single-query tests: maintain version-controlled test datasets, launch batch matrix experiments in Celery, and compare pipelines side-by-side with statistical rigor."}
         >
           <div className="grid gap-6 md:grid-cols-2">
             <Panel>
-              <h3 className="font-semibold text-foreground">Golden Reference Datasets</h3>
+              <h3 className="font-semibold text-foreground">{pageCopy?.evaluation.datasetsTitle ?? "Golden Reference Datasets"}</h3>
               <p className="mt-2 text-sm text-muted-foreground">
-                Upload CSV or JSON test sets or curate real questions directly from workspace conversations. Every dataset is content-hashed and versioned, guaranteeing reproducible evaluation runs across document revisions.
+                {pageCopy?.evaluation.datasetsBody ?? "Upload CSV or JSON test sets or curate real questions directly from workspace conversations. Every dataset is content-hashed and versioned, guaranteeing reproducible evaluation runs across document revisions."}
               </p>
             </Panel>
             <Panel>
-              <h3 className="font-semibold text-foreground">Paired Bootstrap Comparisons</h3>
+              <h3 className="font-semibold text-foreground">{pageCopy?.evaluation.bootstrapTitle ?? "Paired Bootstrap Comparisons"}</h3>
               <p className="mt-2 text-sm text-muted-foreground">
-                Compare 2–6 experiments simultaneously. Calculates win/loss margins, baseline metric deltas, and 95% paired bootstrap confidence intervals alongside latency and token cost trade-offs.
+                {pageCopy?.evaluation.bootstrapBody ?? "Compare 2–6 experiments simultaneously. Calculates win/loss margins, baseline metric deltas, and 95% paired bootstrap confidence intervals alongside latency and token cost trade-offs."}
               </p>
             </Panel>
           </div>
@@ -557,14 +576,15 @@ const LandingPage: React.FC = () => {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] font-mono uppercase font-semibold tracking-wider px-2 py-0.5 bg-primary/10 text-primary border border-primary/20">
-                    AI Evaluation Suite
+                    {pageCopy?.evaluation.badge ?? "AI Evaluation Suite"}
                   </span>
                   <span className="text-xs font-semibold text-foreground">
-                    Looking for Foundation Model Benchmarks?
+                    {pageCopy?.evaluation.promoTitle ?? "Looking for Foundation Model Benchmarks?"}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
-                  RagReader evaluates retrieval and document faithfulness. To benchmark foundational LLM reasoning (MMLU-Pro, GSM8K, HumanEval), latency distributions (P50/P95), and token pricing across 400+ models, visit our companion lab <strong>ChattyDesk</strong>.
+                  {pageCopy?.evaluation.promoBody ?? "RagReader evaluates retrieval and document faithfulness. To benchmark foundational LLM reasoning (MMLU-Pro, GSM8K, HumanEval), latency distributions (P50/P95), and token pricing across 400+ models, visit our companion lab"}{" "}
+                  <strong>ChattyDesk</strong>.
                 </p>
               </div>
               <a
@@ -573,7 +593,7 @@ const LandingPage: React.FC = () => {
                 rel="noreferrer"
                 className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-sm bg-foreground text-background px-4 py-2 text-xs font-semibold hover:bg-foreground/90 transition-colors shadow-xs"
               >
-                <span>ChattyDesk Model Lab</span>
+                <span>{pageCopy?.evaluation.link ?? "ChattyDesk Model Lab"}</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>
@@ -584,26 +604,26 @@ const LandingPage: React.FC = () => {
         <Section
           id="research"
           number={5}
-          title="Deep research platform"
-          lede="Autonomous background agents that investigate, cross-verify, and synthesize knowledge across multiple documents in your workspace."
+          title={pageCopy?.research.title ?? "Deep research platform"}
+          lede={pageCopy?.research.lede ?? "Autonomous background agents that investigate, cross-verify, and synthesize knowledge across multiple documents in your workspace."}
         >
           <div className="grid gap-6 md:grid-cols-2">
             <Panel>
               <div className="flex items-center gap-2">
                 <FlaskConical className="h-5 w-5 text-primary" />
-                <h3 className="font-semibold text-foreground">Claim Verification</h3>
+                <h3 className="font-semibold text-foreground">{pageCopy?.research.verificationTitle ?? "Claim Verification"}</h3>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                Submit any hypothesis or statement. The engine searches all documents, identifies supporting and contradicting passages, and calculates an objective verdict and confidence score based on citation stances.
+                {pageCopy?.research.verificationBody ?? "Submit any hypothesis or statement. The engine searches all documents, identifies supporting and contradicting passages, and calculates an objective verdict and confidence score based on citation stances."}
               </p>
             </Panel>
             <Panel>
               <div className="flex items-center gap-2">
                 <Shuffle className="h-5 w-5 text-primary" />
-                <h3 className="font-semibold text-foreground">Cross-Document Synthesis</h3>
+                <h3 className="font-semibold text-foreground">{pageCopy?.research.synthesisTitle ?? "Cross-Document Synthesis"}</h3>
               </div>
               <p className="mt-2 text-sm text-muted-foreground">
-                Inquire across multi-document libraries: generate comparison matrices along user-defined dimensions, extract typed structured fields, spot contradictory statements, and export comprehensive Markdown reports.
+                {pageCopy?.research.synthesisBody ?? "Inquire across multi-document libraries: generate comparison matrices along user-defined dimensions, extract typed structured fields, spot contradictory statements, and export comprehensive Markdown reports."}
               </p>
             </Panel>
           </div>
@@ -613,20 +633,20 @@ const LandingPage: React.FC = () => {
         <Section
           id="models"
           number={6}
-          title="Models & free-tier failover"
-          lede="Zero operational costs out of the box: OpenRouter's free embedding and generation models with dynamic multi-model shuffling for seamless rate-limit and quota resilience."
+          title={pageCopy?.models.title ?? "Models & free-tier failover"}
+          lede={pageCopy?.models.lede ?? "Zero operational costs out of the box: OpenRouter's free embedding and generation models with dynamic multi-model shuffling for seamless rate-limit and quota resilience."}
         >
-          <h3 className="text-lg font-semibold">Free-Tier & Generation Models</h3>
+          <h3 className="text-lg font-semibold">{pageCopy?.models.sectionTitle ?? "Free-Tier & Generation Models"}</h3>
           <p className="prose-note measure mt-2 text-base">
-            Default configurations connect directly to OpenRouter's free tier. If any model experiences provider rate limits (429) or credit exhaustion (402), our client dynamically shuffles across 14 free fallback models before the first token streams.
+            {pageCopy?.models.body ?? "Default configurations connect directly to OpenRouter's free tier. If any model experiences provider rate limits (429) or credit exhaustion (402), our client dynamically shuffles across 14 free fallback models before the first token streams."}
           </p>
           <table className="mt-4 w-full border-t border-border text-sm">
-            <caption className="sr-only">Default generation models</caption>
+            <caption className="sr-only">{pageCopy?.models.tableCaption ?? "Default generation models"}</caption>
             <thead>
               <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th scope="col" className="py-3 pr-6 font-medium">Model</th>
-                <th scope="col" className="py-3 pr-6 font-medium">Provider</th>
-                <th scope="col" className="py-3 font-medium">Identifier</th>
+                <th scope="col" className="py-3 pr-6 font-medium">{pageCopy?.models.tableHeaders[0] ?? "Model"}</th>
+                <th scope="col" className="py-3 pr-6 font-medium">{pageCopy?.models.tableHeaders[1] ?? "Provider"}</th>
+                <th scope="col" className="py-3 font-medium">{pageCopy?.models.tableHeaders[2] ?? "Identifier"}</th>
               </tr>
             </thead>
             <tbody>
@@ -640,20 +660,23 @@ const LandingPage: React.FC = () => {
             </tbody>
           </table>
 
-          <h3 className="mt-12 text-lg font-semibold">Supporting & Embedding Models</h3>
+          <h3 className="mt-12 text-lg font-semibold">{pageCopy?.models.supportingTitle ?? "Supporting & Embedding Models"}</h3>
           <dl className="mt-4 border-t border-border">
-            {SUPPORTING_MODELS.map((item) => (
+            {SUPPORTING_MODELS.map((item, index) => {
+              const localized = pageCopy?.models.supporting[index];
+              return (
               <div
                 key={item.id}
                 className="grid gap-1 border-b border-border py-4 sm:grid-cols-[13rem_1fr] sm:gap-6"
               >
-                <dt className="text-sm font-medium">{item.role}</dt>
+                <dt className="text-sm font-medium">{localized?.title ?? item.role}</dt>
                 <dd>
                   <code className="break-all font-mono text-xs">{item.id}</code>
-                  <p className="mt-1 text-sm text-muted-foreground">{item.note}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{localized?.body ?? item.note}</p>
                 </dd>
               </div>
-            ))}
+              );
+            })}
           </dl>
         </Section>
 
@@ -661,50 +684,44 @@ const LandingPage: React.FC = () => {
         <Section
           id="metrics"
           number={7}
-          title="Evaluation metrics"
-          lede="Retrieval and generation fail differently, so they are scored separately: a pipeline can retrieve perfectly and still answer badly, and the metrics will say so."
+          title={pageCopy?.metrics.title ?? "Evaluation metrics"}
+          lede={pageCopy?.metrics.lede ?? "Retrieval and generation fail differently, so they are scored separately: a pipeline can retrieve perfectly and still answer badly, and the metrics will say so."}
         >
           <div className="grid gap-10 lg:grid-cols-2">
             <div>
-              <h3 className="text-lg font-semibold">Retrieval quality</h3>
+              <h3 className="text-lg font-semibold">{pageCopy?.metrics.retrievalTitle ?? "Retrieval quality"}</h3>
               <dl className="mt-4 border-t border-border">
-                {RETRIEVAL_METRICS.map((metric) => (
+                {RETRIEVAL_METRICS.map((metric, index) => (
                   <div key={metric.name} className="border-b border-border py-4">
                     <dt className="text-sm font-medium">{metric.name}</dt>
-                    <dd className="mt-1 text-sm text-muted-foreground">{metric.body}</dd>
+                    <dd className="mt-1 text-sm text-muted-foreground">{pageCopy?.metrics.retrievalBodies[index] ?? metric.body}</dd>
                   </div>
                 ))}
               </dl>
               <p className="mt-4 text-sm text-muted-foreground">
-                Computed as set overlap between retrieved chunk IDs and ground-truth
-                chunk IDs. Position inside the result list is not rewarded — there is
-                no MRR or nDCG here.
+                {pageCopy?.metrics.retrievalNote ?? "Computed as set overlap between retrieved chunk IDs and ground-truth chunk IDs. Position inside the result list is not rewarded — there is no MRR or nDCG here."}
               </p>
             </div>
 
             <div>
-              <h3 className="text-lg font-semibold">Answer quality</h3>
+              <h3 className="text-lg font-semibold">{pageCopy?.metrics.answerTitle ?? "Answer quality"}</h3>
               <dl className="mt-4 border-t border-border">
-                {ANSWER_METRICS.map((metric) => (
+                {ANSWER_METRICS.map((metric, index) => (
                   <div key={metric.name} className="border-b border-border py-4">
-                    <dt className="text-sm font-medium">{metric.name}</dt>
-                    <dd className="mt-1 text-sm text-muted-foreground">{metric.body}</dd>
+                    <dt className="text-sm font-medium">{pageCopy?.metrics.answerMetricNames[index] ?? metric.name}</dt>
+                    <dd className="mt-1 text-sm text-muted-foreground">{pageCopy?.metrics.answerBodies[index] ?? metric.body}</dd>
                   </div>
                 ))}
               </dl>
               <p className="mt-4 text-sm text-muted-foreground">
-                Ragas uses your selected OpenRouter judge and remote embeddings.
-                Scores are shown as percentages. Missing inputs or failed evaluations
-                show as unavailable, with a reason.
+                {pageCopy?.metrics.answerNote ?? "Ragas uses your selected OpenRouter judge and remote embeddings. Scores are shown as percentages. Missing inputs or failed evaluations show as unavailable, with a reason."}
               </p>
             </div>
           </div>
 
           <div className="mt-10">
-            <Note>
-              Retrieval metrics compare against your reference chunks. Factual
-              correctness needs an expected answer. Faithfulness and response relevance
-              can run without that reference; faithfulness still needs source evidence.
+            <Note label={pageCopy?.metrics.noteLabel}>
+              {pageCopy?.metrics.finalNote ?? "Retrieval metrics compare against your reference chunks. Factual correctness needs an expected answer. Faithfulness and response relevance can run without that reference; faithfulness still needs source evidence."}
             </Note>
           </div>
         </Section>
@@ -713,18 +730,14 @@ const LandingPage: React.FC = () => {
         <Section
           id="ground-truth"
           number={8}
-          title="Ground truth & consensus"
-          lede="Retrieval metrics are only as good as the set they are scored against, so RAGReader makes that choice explicit and stores it with the run — by hand, or by consensus."
+          title={pageCopy?.groundTruth.title ?? "Ground truth & consensus"}
+          lede={pageCopy?.groundTruth.lede ?? "Retrieval metrics are only as good as the set they are scored against, so RAGReader makes that choice explicit and stores it with the run — by hand, or by consensus."}
         >
-          <GroundTruthVisualizer />
+          <GroundTruthVisualizer copy={pageCopy?.groundTruth} />
 
           <div className="mt-10">
-            <Note>
-              Pooling scores retrievers against a consensus they helped produce, and
-              hybrid retrieval is structurally closer to that consensus than dense or
-              sparse. Read pooled Precision@K and Recall@K as{" "}
-              <em>agreement with the consensus</em>, not as ground truth in the
-              hand-labelled sense.
+            <Note label={pageCopy?.metrics.noteLabel}>
+              {pageCopy?.groundTruth.note ?? "Pooling scores retrievers against a consensus they helped produce, and hybrid retrieval is structurally closer to that consensus than dense or sparse. Read pooled Precision@K and Recall@K as agreement with the consensus, not as ground truth in the hand-labelled sense."}
             </Note>
           </div>
         </Section>
@@ -733,40 +746,37 @@ const LandingPage: React.FC = () => {
         <Section
           id="configure"
           number={9}
-          title="What you can change per run"
-          lede="The deep-analysis sidebar narrows the matrix before it runs, and whatever you pick is saved on the batch — so every stored result records the configuration that produced it."
+          title={pageCopy?.configure.title ?? "What you can change per run"}
+          lede={pageCopy?.configure.lede ?? "The deep-analysis sidebar narrows the matrix before it runs, and whatever you pick is saved on the batch — so every stored result records the configuration that produced it."}
         >
           <dl className="border-t border-border text-sm">
-            {CONFIGURABLE.map((row) => (
+            {CONFIGURABLE.map((row, index) => {
+              const localized = pageCopy?.configure.rows[index];
+              return (
               <div
                 key={row.label}
                 className="grid gap-1 border-b border-border py-3 sm:grid-cols-[14rem_1fr] sm:gap-6"
               >
-                <dt className="font-medium">{row.label}</dt>
-                <dd className="text-muted-foreground">{row.value}</dd>
+                <dt className="font-medium">{localized?.title ?? row.label}</dt>
+                <dd className="text-muted-foreground">{localized?.body ?? row.value}</dd>
               </div>
-            ))}
+              );
+            })}
           </dl>
 
           <Panel className="mt-10">
-            <h3 className="text-lg font-semibold">Deliberately not adjustable per run</h3>
+            <h3 className="text-lg font-semibold">{pageCopy?.configure.fixedTitle ?? "Deliberately not adjustable per run"}</h3>
             <dl className="mt-4 space-y-5 text-sm">
               <div>
-                <dt className="font-medium">Chunking</dt>
+                <dt className="font-medium">{pageCopy?.configure.chunkingTitle ?? "Chunking"}</dt>
                 <dd className="mt-1 text-muted-foreground">
-                  Applied once at ingest (fixed 512-character chunks, 50 characters of
-                  overlap). Changing it re-chunks the document, which replaces every
-                  stored chunk — and takes the ground truth attached to them with it.
-                  Re-upload to chunk differently.
+                  {pageCopy?.configure.chunkingBody ?? "Applied once at ingest (fixed 512-character chunks, 50 characters of overlap). Changing it re-chunks the document, which replaces every stored chunk — and takes the ground truth attached to them with it. Re-upload to chunk differently."}
                 </dd>
               </div>
               <div>
-                <dt className="font-medium">The hybrid reranker</dt>
+                <dt className="font-medium">{pageCopy?.configure.rerankerTitle ?? "The hybrid reranker"}</dt>
                 <dd className="mt-1 text-muted-foreground">
-                  The cross-encoder is the only thing separating hybrid from dense +
-                  sparse. Turn it off and hybrid becomes the same RRF fusion the
-                  candidate pool uses, so the run would be scored against its own
-                  algorithm.
+                  {pageCopy?.configure.rerankerBody ?? "The cross-encoder is the only thing separating hybrid from dense + sparse. Turn it off and hybrid becomes the same RRF fusion the candidate pool uses, so the run would be scored against its own algorithm."}
                 </dd>
               </div>
             </dl>
@@ -777,36 +787,39 @@ const LandingPage: React.FC = () => {
         <Section
           id="benchmark"
           number={10}
-          title="Worked example"
-          lede="Inspect sample retrieval results and answer text for each method and model. Run your own analysis to calculate the three Ragas answer metrics."
+          title={pageCopy?.benchmark.title ?? "Worked example"}
+          lede={pageCopy?.benchmark.lede ?? "Inspect sample retrieval results and answer text for each method and model. Run your own analysis to calculate the three Ragas answer metrics."}
         >
-          <InteractiveBenchmarkSimulator />
+          <InteractiveBenchmarkSimulator copy={pageCopy?.benchmark} answerMetricNames={pageCopy?.metrics.answerMetricNames} unavailable={pageCopy?.upload.unavailable} />
         </Section>
 
         {/* --- 11. Comparison --- */}
         <Section
           id="comparison"
           number={11}
-          title="Comparison with adjacent tools"
-          lede="Where RAGReader differs from a plain vector store and from a general document-chat tool."
+          title={pageCopy?.comparison.title ?? "Comparison with adjacent tools"}
+          lede={pageCopy?.comparison.lede ?? "Where RAGReader differs from a plain vector store and from a general document-chat tool."}
         >
-          <ComparisonMatrix />
+          <ComparisonMatrix copy={pageCopy?.comparison} />
         </Section>
 
         {/* --- 12. Implementation --- */}
         <Section
           id="stack"
           number={12}
-          title="Implementation"
-          lede="No hidden services: the whole thing runs from one Docker Compose file and one OpenRouter key."
+          title={pageCopy?.stack.title ?? "Implementation"}
+          lede={pageCopy?.stack.lede ?? "No hidden services: the whole thing runs from one Docker Compose file and one OpenRouter key."}
         >
           <dl className="grid gap-x-10 border-t border-border sm:grid-cols-2">
-            {STACK.map((item) => (
+            {STACK.map((item, index) => {
+              const localized = pageCopy?.stack.rows[index];
+              return (
               <div key={item.name} className="border-b border-border py-3 text-sm">
-                <dt className="font-medium">{item.name}</dt>
-                <dd className="text-muted-foreground">{item.note}</dd>
+                <dt className="font-medium">{localized?.title ?? item.name}</dt>
+                <dd className="text-muted-foreground">{localized?.body ?? item.note}</dd>
               </div>
-            ))}
+              );
+            })}
           </dl>
         </Section>
 
@@ -814,20 +827,21 @@ const LandingPage: React.FC = () => {
         <Section
           id="quickstart"
           number={13}
-          title="Running it yourself"
-          lede="Clone the repository, add an OpenRouter key, and bring up Docker Compose."
+          title={pageCopy?.quickstart.title ?? "Running it yourself"}
+          lede={pageCopy?.quickstart.lede ?? "Clone the repository, add an OpenRouter key, and bring up Docker Compose."}
         >
-          <QuickStartCode />
+          <QuickStartCode copy={pageCopy?.quickstart} />
         </Section>
 
         {/* --- 14. FAQ --- */}
         <Section
           id="faq"
           number={14}
-          title="Questions"
+          title={pageCopy?.faq.title ?? "Questions"}
         >
           <dl className="border-t border-border">
             {FAQ.map((item, idx) => {
+              const localized = pageCopy?.faq.items[idx];
               const isOpen = openFaqIndex === idx;
               return (
                 <div key={item.q} className="border-b border-border">
@@ -837,7 +851,7 @@ const LandingPage: React.FC = () => {
                       aria-expanded={isOpen}
                       className="flex w-full items-baseline justify-between gap-6 py-4 text-left font-serif text-lg font-semibold hover:text-primary"
                     >
-                      <span>{item.q}</span>
+                      <span>{localized?.title ?? item.q}</span>
                       <span
                         aria-hidden="true"
                         className="shrink-0 font-mono text-sm font-normal text-muted-foreground"
@@ -847,7 +861,7 @@ const LandingPage: React.FC = () => {
                     </button>
                   </dt>
                   {isOpen && (
-                    <dd className="prose-note measure pb-5 text-base">{item.a}</dd>
+                    <dd className="prose-note measure pb-5 text-base">{localized?.body ?? item.a}</dd>
                   )}
                 </div>
               );
@@ -858,11 +872,10 @@ const LandingPage: React.FC = () => {
         {/* --- Closing --- */}
         <section className="border-t border-border py-14">
           <h2 className="text-2xl font-semibold">
-            Run it on a document you care about
+            {pageCopy?.closing.title ?? "Run it on a document you care about"}
           </h2>
           <p className="prose-note measure mt-4">
-            The comparison is only useful on your own content — that is the point.
-            Add a source and the first answer is a few seconds away.
+            {pageCopy?.closing.body ?? "The comparison is only useful on your own content — that is the point. Add a source and the first answer is a few seconds away."}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a
@@ -875,16 +888,16 @@ const LandingPage: React.FC = () => {
               }}
               className="border border-primary bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover"
             >
-              Add a document
+              {pageCopy?.closing.addDocument ?? "Add a document"}
             </a>
             <LocalizedLink
               to="/docs"
               className="border border-input px-5 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
             >
-              Read the walkthrough
+              {pageCopy?.closing.walkthrough ?? "Read the walkthrough"}
             </LocalizedLink>
             <LocalizedLink to="/courses" className="border border-input px-5 py-2.5 text-sm font-medium transition-colors hover:bg-accent">
-              Take the RAG courses
+              {pageCopy?.closing.courses ?? "Take the RAG courses"}
             </LocalizedLink>
           </div>
         </section>
@@ -897,42 +910,41 @@ const LandingPage: React.FC = () => {
             <div className="sm:col-span-2 lg:col-span-1">
               <p className="font-serif text-lg font-semibold">RAGReader</p>
               <p className="mt-2 measure text-muted-foreground">
-                Document QA that shows its work: every retrieval method, every model,
-                every score, side by side.
+                {pageCopy?.footer.tagline ?? "Document QA that shows its work: every retrieval method, every model, every score, side by side."}
               </p>
             </div>
 
-            <nav aria-label="On this page">
+            <nav aria-label={pageCopy?.footer.onPage ?? "On this page"}>
               <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                On this page
+                {pageCopy?.footer.onPage ?? "On this page"}
               </h2>
               <ul className="mt-3 space-y-1.5">
-                {CONTENTS.slice(0, 5).map((item) => (
+                {CONTENTS.slice(0, 5).map((item, index) => (
                   <li key={item.id}>
                     <a href={`#${item.id}`} className="link">
-                      {item.label}
+                      {pageCopy?.contents[index] ?? item.label}
                     </a>
                   </li>
                 ))}
               </ul>
             </nav>
 
-            <nav aria-label="Resources">
+            <nav aria-label={pageCopy?.footer.resources ?? "Resources"}>
               <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Resources
+                {pageCopy?.footer.resources ?? "Resources"}
               </h2>
               <ul className="mt-3 space-y-1.5">
                 <li>
                   <LocalizedLink to="/docs" className="link">
-                    Walkthrough guide
+                    {pageCopy?.footer.walkthrough ?? "Walkthrough guide"}
                   </LocalizedLink>
                 </li>
                 <li>
-                  <LocalizedLink to="/courses" className="link">RAG courses</LocalizedLink>
+                  <LocalizedLink to="/courses" className="link">                  {pageCopy?.footer.courses ?? "RAG courses"}</LocalizedLink>
                 </li>
                 <li>
                   <a href={`${REPO_URL}#readme`} className="link" target="_blank" rel="noreferrer">
-                    README
+                    {pageCopy?.footer.readme ?? "README"}
                   </a>
                 </li>
                 <li>
@@ -942,36 +954,36 @@ const LandingPage: React.FC = () => {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    MIT licence
+                    {pageCopy?.footer.license ?? "MIT licence"}
                   </a>
                 </li>
               </ul>
             </nav>
 
-            <nav aria-label="Project">
+            <nav aria-label={pageCopy?.footer.project ?? "Project"}>
               <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Project
+                {pageCopy?.footer.project ?? "Project"}
               </h2>
               <ul className="mt-3 space-y-1.5">
                 <li>
                   <a href={REPO_URL} className="link" target="_blank" rel="noreferrer">
-                    Source on GitHub
+                    {pageCopy?.footer.source ?? "Source on GitHub"}
                   </a>
                 </li>
                 <li>
                   <a href={`${REPO_URL}/issues`} className="link" target="_blank" rel="noreferrer">
-                    Issue tracker
+                    {pageCopy?.footer.issues ?? "Issue tracker"}
                   </a>
                 </li>
                 <li>
                   <a href={chattyDeskURL} className="link inline-flex items-center gap-1" target="_blank" rel="noreferrer">
-                    <span>ChattyDesk (Model Lab)</span>
+                    <span>{pageCopy?.footer.chattyDesk ?? "ChattyDesk (Model Lab)"}</span>
                     <ExternalLink className="h-2.5 w-2.5 text-muted-foreground" />
                   </a>
                 </li>
                 <li>
                   <a href="https://openrouter.ai/" className="link" target="_blank" rel="noreferrer">
-                    OpenRouter
+                    {pageCopy?.footer.openRouter ?? "OpenRouter"}
                   </a>
                 </li>
               </ul>
@@ -981,23 +993,23 @@ const LandingPage: React.FC = () => {
           <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col gap-1">
               <span>
-                © {new Date().getFullYear()} RAGReader · Open source under the MIT licence · Self-hosted RAG workbench
+                {(pageCopy?.footer.legalLine ?? "© {year} RAGReader · Open source under the MIT licence · Self-hosted RAG workbench").replace("{year}", String(new Date().getFullYear()))}
               </span>
               <span className="text-[11px] text-muted-foreground/80">
-                This project is under nevatal.id for educational purposes.
+                {pageCopy?.footer.projectPurpose ?? "This project is under nevatal.id for educational purposes."}
               </span>
             </div>
             <div className="flex items-center gap-4">
-              <LocalizedLink to="/privacy" className="link">Privacy Policy</LocalizedLink>
+              <LocalizedLink to="/privacy" className="link">{pageCopy?.footer.privacy ?? "Privacy Policy"}</LocalizedLink>
               <span>•</span>
-              <LocalizedLink to="/terms" className="link">Terms of Service</LocalizedLink>
+              <LocalizedLink to="/terms" className="link">{pageCopy?.footer.terms ?? "Terms of Service"}</LocalizedLink>
             </div>
             <span className="font-mono">rag.nevatal.id</span>
           </div>
         </div>
       </footer>
 
-      <BackToTop />
+      <BackToTop label={pageCopy?.footer.backToTop} />
     </div>
   );
 };
