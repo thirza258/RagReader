@@ -4,19 +4,20 @@ import { authFrame, classifySocketClose, isBatchNotFoundFrame } from "./analysis
 import type { SocketAuthFailure } from "./analysisSocketAuth";
 
 export function getWsBaseUrl(): string {
+  const location = typeof window === "undefined" ? undefined : window.location;
   const envWs = import.meta.env.VITE_WS_URL;
   if (envWs) {
     let url = envWs.trim();
     if (url.startsWith("http://")) url = "ws://" + url.slice(7);
     else if (url.startsWith("https://")) url = "wss://" + url.slice(8);
     else if (!url.startsWith("ws://") && !url.startsWith("wss://")) {
-      const proto = window.location.protocol === "https:" ? "wss://" : "ws://";
+      const proto = location?.protocol === "https:" ? "wss://" : "ws://";
       url = proto + url.replace(/^\/+/, "");
     }
     return url.replace(/\/+$/, "");
   }
-  const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-  return `${protocol}://${window.location.host}`;
+  const protocol = location?.protocol === "https:" ? "wss" : "ws";
+  return `${protocol}://${location?.host ?? "localhost"}`;
 }
 
 export const WS_BASE_URL = getWsBaseUrl();
